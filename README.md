@@ -16,4 +16,4 @@ You can turn the `caffeinate` command on and off from the menu bar.
 
 ## License
 
-MIT License
+[MIT License](LISENCE)
