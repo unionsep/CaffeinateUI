@@ -86,9 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     private func updateIcon() {
-        let symbolName = caffeinate.isRunning ? "cup.and.saucer.fill" : "cup.and.saucer"
+        let imageName = caffeinate.isRunning ? "MenuBarIconOn" : "MenuBarIconOff"
         
-        if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Caffeinate UI") {
+        if let image = NSImage(named: NSImage.Name(imageName)) {
             image.isTemplate = true
             statusItem?.button?.image = image
         }
