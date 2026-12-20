@@ -1,16 +1,11 @@
 # macOS
 .DS_Store
 
-# Xcode user-specific files
-xcuserdata/
-*.xcuserstate
+# Rust build output
+/target/
 
-# Build products
-build/
-DerivedData/
+# Local IDE settings
+/.idea/
 
-# Archives / debug symbols
-*.xcarchive
-*.dSYM
-*.dSYM.zip
-
+# Local app bundle copy; build output lives under target/
+/CaffeinateUI.app/

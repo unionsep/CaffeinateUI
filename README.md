@@ -1,7 +1,7 @@
 # CaffeinateUI
 
 <p align="center">
-  <img src="icons/caffeinateui_400.png" width="200" alt="CaffeinateUI icon">
+  <img src="resources/caffeinateui_400.png" width="200" alt="CaffeinateUI icon">
 </p>
 
 ## Description
