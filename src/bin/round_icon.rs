@@ -10,7 +10,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (width, height) = icon.dimensions();
 
     if width != height {
-        return Err("元画像は正方形である必要があります".into());
+        return Err("Input image must be square".into());
     }
 
     let radius = width as f64 * 0.22;
@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let small = image::imageops::resize(&icon, 512, 512, FilterType::Lanczos3);
     small.save(OUTPUT_1X)?;
 
-    println!("角丸アイコンを作成しました");
+    println!("Created rounded icon");
     Ok(())
 }
 

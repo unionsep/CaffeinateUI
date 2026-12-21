@@ -14,11 +14,11 @@ const MENU_BAR_ON_PNG: &[u8] = include_bytes!("../resources/MenuBarIcon-on@2x.pn
 
 fn load_icon(png: &[u8]) -> Icon {
     let rgba = image::load_from_memory(png)
-        .expect("メニューバーアイコンを読み込めません")
+        .expect("Failed to load menu bar icon")
         .into_rgba8();
     let (width, height) = rgba.dimensions();
 
-    Icon::from_rgba(rgba.into_raw(), width, height).unwrap()
+    Icon::from_rgba_with_scale(rgba.into_raw(), width, height, 2.0).unwrap()
 }
 
 fn main() {
@@ -27,10 +27,12 @@ fn main() {
 
     // macOS ではアイコンをメインスレッドで作る
     let menu = Menu::new();
-    let toggle_item = MenuItem::new("Stop", true, None);
+    let start_item = MenuItem::new("Start", false, None);
+    let stop_item = MenuItem::new("Stop", true, None);
     let quit_item = MenuItem::new("Quit CaffeinateUI", true, None);
 
-    menu.append(&toggle_item).unwrap();
+    menu.append(&start_item).unwrap();
+    menu.append(&stop_item).unwrap();
     menu.append(&PredefinedMenuItem::separator()).unwrap();
     menu.append(&quit_item).unwrap();
 
@@ -42,7 +44,8 @@ fn main() {
         .build()
         .unwrap();
 
-    let toggle_id = toggle_item.id().clone();
+    let start_id = start_item.id().clone();
+    let stop_id = stop_item.id().clone();
     let quit_id = quit_item.id().clone();
     let mut is_on = true;
     let mut caffeinate = Some(start_caffeinate().expect("caffeinate failed")); // 起動時はON
@@ -55,7 +58,6 @@ fn main() {
                 println!("CaffeinateUI started");
             }
             Event::MainEventsCleared => {
-                // メニュー項目のイベントを確認する
                 if let Ok(event) = TrayIconEvent::receiver().try_recv() {
                     if let TrayIconEvent::Click {
                         button: MouseButton::Left,
@@ -63,14 +65,13 @@ fn main() {
                         ..
                     } = event
                     {
-                        toggle_caffeinate(&mut is_on, &mut caffeinate, &toggle_item, &tray);
+                        toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
                     }
                 }
                 if let Ok(event) = MenuEvent::receiver().try_recv() {
-                    if event.id == toggle_id {
-                        toggle_caffeinate(&mut is_on, &mut caffeinate, &toggle_item, &tray);
+                    if (event.id == start_id && !is_on) || (event.id == stop_id && is_on) {
+                        toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
                     } else if event.id == quit_id {
-                        // quitで終了する
                         stop_caffeinate(&mut caffeinate);
                         *control_flow = ControlFlow::Exit;
                     }
@@ -97,7 +98,8 @@ fn stop_caffeinate(caffeinate: &mut Option<Child>) {
 fn toggle_caffeinate(
     is_on: &mut bool,
     caffeinate: &mut Option<Child>,
-    toggle_item: &MenuItem,
+    start_item: &MenuItem,
+    stop_item: &MenuItem,
     tray: &TrayIcon,
 ) {
     *is_on = !*is_on;
@@ -108,7 +110,8 @@ fn toggle_caffeinate(
         stop_caffeinate(caffeinate);
     }
 
-    toggle_item.set_text(if *is_on { "Stop" } else { "Start" });
+    start_item.set_enabled(!*is_on);
+    stop_item.set_enabled(*is_on);
 
     let icon_png = if *is_on {
         MENU_BAR_ON_PNG
