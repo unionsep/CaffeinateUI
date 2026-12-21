@@ -1,4 +1,4 @@
-use muda::{Menu, MenuItem, PredefinedMenuItem};
+use muda::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use std::process::{Child, Command};
 use tao::{
     event::{Event, StartCause},
@@ -8,6 +8,7 @@ use tao::{
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent, menu::MenuEvent,
 };
+use smappservice_rs::{AppService, ServiceStatus, ServiceType};
 
 const MENU_BAR_OFF_PNG: &[u8] = include_bytes!("../resources/MenuBarIcon-off@2x.png");
 const MENU_BAR_ON_PNG: &[u8] = include_bytes!("../resources/MenuBarIcon-on@2x.png");
@@ -25,14 +26,20 @@ fn main() {
     let mut event_loop = EventLoop::new();
     event_loop.set_activation_policy(ActivationPolicy::Accessory);
 
+    let login_service = AppService::new(ServiceType::MainApp);
+    let is_registered = login_service.status() == ServiceStatus::Enabled;
+
     // macOS ではアイコンをメインスレッドで作る
     let menu = Menu::new();
     let start_item = MenuItem::new("Start", false, None);
     let stop_item = MenuItem::new("Stop", true, None);
+    let launch_at_login = CheckMenuItem::new("Launch at Login", true, is_registered, None);
     let quit_item = MenuItem::new("Quit CaffeinateUI", true, None);
 
     menu.append(&start_item).unwrap();
     menu.append(&stop_item).unwrap();
+    menu.append(&PredefinedMenuItem::separator()).unwrap();
+    menu.append(&launch_at_login).unwrap();
     menu.append(&PredefinedMenuItem::separator()).unwrap();
     menu.append(&quit_item).unwrap();
 
@@ -47,6 +54,7 @@ fn main() {
     let start_id = start_item.id().clone();
     let stop_id = stop_item.id().clone();
     let quit_id = quit_item.id().clone();
+    let launch_at_login_id = launch_at_login.id().clone();
     let mut is_on = true;
     let mut caffeinate = Some(start_caffeinate().expect("caffeinate failed")); // 起動時はON
 
@@ -69,7 +77,19 @@ fn main() {
                     }
                 }
                 if let Ok(event) = MenuEvent::receiver().try_recv() {
-                    if (event.id == start_id && !is_on) || (event.id == stop_id && is_on) {
+                    if event.id == launch_at_login_id {
+                        let result = match login_service.status() {
+                            ServiceStatus::Enabled => login_service.unregister(),
+                            _ => login_service.register(),
+                        };
+
+                        if let Err(error) = result {
+                            eprintln!("Failed to update Launch at Login: {error}");
+                        }
+
+                        let is_registered = login_service.status() == ServiceStatus::Enabled;
+                        launch_at_login.set_checked(is_registered);
+                    } else if (event.id == start_id && !is_on) || (event.id == stop_id && is_on) {
                         toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
                     } else if event.id == quit_id {
                         stop_caffeinate(&mut caffeinate);
