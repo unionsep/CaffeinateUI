@@ -23,4 +23,4 @@ CaffeinateUI is a small macOS app written in Rust. It uses the built-in
 
 ## License
 
-[MIT License](LICENCE)
+[MIT License](LICENSE)
