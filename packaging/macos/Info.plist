@@ -9,7 +9,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.unionsep.CaffeinateUI</string>
 	<key>CFBundleName</key>
-	<string>CaffeinateUI</string>
+	<string>Caffeinate UI</string>
+	<key>CFBundleDisplayName</key>
+	<string>Caffeinate UI</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
