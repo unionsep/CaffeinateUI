@@ -23,6 +23,9 @@ fn load_icon(png: &[u8]) -> Icon {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    request_notification_permission();
+
     let mut event_loop = EventLoop::new();
     event_loop.set_activation_policy(ActivationPolicy::Accessory);
 
@@ -34,7 +37,7 @@ fn main() {
     let start_item = MenuItem::new("Start", false, None);
     let stop_item = MenuItem::new("Stop", true, None);
     let launch_at_login = CheckMenuItem::new("Launch at Login", true, is_registered, None);
-    let quit_item = MenuItem::new("Quit CaffeinateUI", true, None);
+    let quit_item = MenuItem::new("Quit Caffeinate UI", true, None);
 
     menu.append(&start_item).unwrap();
     menu.append(&stop_item).unwrap();
@@ -45,7 +48,7 @@ fn main() {
 
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("CaffeinateUI")
+        .with_tooltip("Caffeinate UI")
         .with_icon_templated(load_icon(MENU_BAR_ON_PNG))
         .with_menu_on_left_click(false)
         .build()
@@ -63,7 +66,7 @@ fn main() {
 
         match event {
             Event::NewEvents(StartCause::Init) => {
-                println!("CaffeinateUI started");
+                println!("Caffeinate UI started");
             }
             Event::MainEventsCleared => {
                 if let Ok(event) = TrayIconEvent::receiver().try_recv() {
@@ -140,4 +143,37 @@ fn toggle_caffeinate(
     };
 
     tray.set_icon_templated(Some(load_icon(icon_png))).unwrap();
+    show_notification(*is_on)
 }
+
+#[cfg(target_os = "macos")]
+fn show_notification(is_on: bool) {
+    use mac_usernotifications::{blocking, Notification};
+
+    let message = if is_on {
+        "Stay up!"
+    } else {
+        "Turn in"
+    };
+
+    if let Err(error) = blocking::send(
+        Notification::new()
+            .title("Caffeinate UI")
+            .message(message)
+            .default_sound(),
+    ) {
+        eprintln!("Failed to send notification: {error}");
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn request_notification_permission() {
+    use mac_usernotifications::blocking;
+
+    if let Err(error) = blocking::request_auth() {
+        eprintln!("Failed to request notification permission: {error}");
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn show_notification(_is_on: bool) {}
