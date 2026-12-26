@@ -1,4 +1,5 @@
 use muda::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use smappservice_rs::{AppService, ServiceStatus, ServiceType};
 use std::process::{Child, Command};
 use tao::{
     event::{Event, StartCause},
@@ -8,7 +9,6 @@ use tao::{
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent, menu::MenuEvent,
 };
-use smappservice_rs::{AppService, ServiceStatus, ServiceType};
 
 const MENU_BAR_OFF_PNG: &[u8] = include_bytes!("../resources/MenuBarIcon-off@2x.png");
 const MENU_BAR_ON_PNG: &[u8] = include_bytes!("../resources/MenuBarIcon-on@2x.png");
@@ -76,7 +76,13 @@ fn main() {
                         ..
                     } = event
                     {
-                        toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
+                        toggle_caffeinate(
+                            &mut is_on,
+                            &mut caffeinate,
+                            &start_item,
+                            &stop_item,
+                            &tray,
+                        );
                     }
                 }
                 if let Ok(event) = MenuEvent::receiver().try_recv() {
@@ -93,7 +99,13 @@ fn main() {
                         let is_registered = login_service.status() == ServiceStatus::Enabled;
                         launch_at_login.set_checked(is_registered);
                     } else if (event.id == start_id && !is_on) || (event.id == stop_id && is_on) {
-                        toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
+                        toggle_caffeinate(
+                            &mut is_on,
+                            &mut caffeinate,
+                            &start_item,
+                            &stop_item,
+                            &tray,
+                        );
                     } else if event.id == quit_id {
                         stop_caffeinate(&mut caffeinate);
                         *control_flow = ControlFlow::Exit;
@@ -148,13 +160,9 @@ fn toggle_caffeinate(
 
 #[cfg(target_os = "macos")]
 fn show_notification(is_on: bool) {
-    use mac_usernotifications::{blocking, Notification};
+    use mac_usernotifications::{Notification, blocking};
 
-    let message = if is_on {
-        "Stay up!"
-    } else {
-        "Turn in"
-    };
+    let message = if is_on { "Stay up!" } else { "Turn in" };
 
     if let Err(error) = blocking::send(
         Notification::new()
