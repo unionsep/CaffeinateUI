@@ -69,21 +69,14 @@ fn main() {
                 println!("Caffeinate UI started");
             }
             Event::MainEventsCleared => {
-                if let Ok(event) = TrayIconEvent::receiver().try_recv() {
-                    if let TrayIconEvent::Click {
+                if let Ok(event) = TrayIconEvent::receiver().try_recv()
+                    && let TrayIconEvent::Click {
                         button: MouseButton::Left,
                         button_state: MouseButtonState::Up,
                         ..
                     } = event
-                    {
-                        toggle_caffeinate(
-                            &mut is_on,
-                            &mut caffeinate,
-                            &start_item,
-                            &stop_item,
-                            &tray,
-                        );
-                    }
+                {
+                    toggle_caffeinate(&mut is_on, &mut caffeinate, &start_item, &stop_item, &tray);
                 }
                 if let Ok(event) = MenuEvent::receiver().try_recv() {
                     if event.id == launch_at_login_id {
