@@ -16,6 +16,9 @@ CaffeinateUI is a small macOS app written in Rust. It uses the built-in
 - Caffeinate starts automatically when you launch the app.
 - Left-click the menu bar icon to toggle it.
 - Right-click the icon to see **Start**, **Stop**, and **Quit CaffeinateUI**.
+- Enable **Launch at Login** to start CaffeinateUI automatically when you log in.
+- CaffeinateUI sends a notification when sleep prevention is started or stopped.
+  Allow notifications in macOS to see them.
 
 ## Author
 
