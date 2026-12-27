@@ -9,7 +9,7 @@ APP_INFO_PLIST := packaging/macos/Info.plist
 APP_ICON := resources/CaffeinateUI.icns
 DMG_OUTPUT ?= target/CaffeinateUI.dmg
 
-.PHONY: build app dmg run clean
+.PHONY: build app dmg release run clean
 
 build:
 	$(RUSTUP) target add $(ARM_TARGET) $(INTEL_TARGET)
@@ -24,6 +24,11 @@ build:
 app: build
 	mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
 	cp $(APP_INFO_PLIST) "$(APP_BUNDLE)/Contents/Info.plist"
+	@set -eu; \
+	  version=$$(./scripts/cargo-version.sh); \
+	  bundle=$$(git rev-list --count HEAD); \
+	  plutil -replace CFBundleShortVersionString -string "$$version" "$(APP_BUNDLE)/Contents/Info.plist"; \
+	  plutil -replace CFBundleVersion -string "$$bundle" "$(APP_BUNDLE)/Contents/Info.plist"
 	cp $(APP_ICON) "$(APP_BUNDLE)/Contents/Resources/CaffeinateUI.icns"
 	cp "$(UNIVERSAL_EXECUTABLE)" "$(APP_EXECUTABLE)"
 	codesign --force --sign - "$(APP_BUNDLE)"
@@ -36,6 +41,9 @@ dmg: app
 	  ln -s /Applications "$$staging_dir/Applications"; \
 	  hdiutil create -volname "Caffeinate UI" -srcfolder "$$staging_dir" \
 	    -ov -format UDZO "$(DMG_OUTPUT)"
+
+release:
+	./scripts/release.sh
 
 run:
 	$(CARGO) run --bin caffeinateui
